@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة النتائج</title>
+<style>
+    * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; background: #f2f2f2; padding: 15px; margin: 0; }
+  .box { background: white; padding: 20px; border-radius: 10px; max-width: 700px; margin: auto; }
+  h1 { text-align: center; font-size: 26px; }
+  label { display: block; margin-top: 12px; font-weight: bold; text-align: right; }
+  input { width: 100%; padding: 11px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; font-size: 16px; }
+  .row { display: flex; gap: 10px; }
+  .row div { flex: 1; }
+  .btns { display: flex; gap: 10px; margin-top: 15px; }
+  button { padding: 12px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 16px; }
+  .add { background: #3498db; flex: 1; }
+  .mercy { background: #27ae60; flex: 1; }
+  .student-item { background: #fafafa; border: 1px solid #ddd; padding: 10px; margin-top: 10px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .del { background: #e74c3c; padding: 6px 12px; font-size: 14px; }
+  .report { background: #fffbe6; padding: 15px; border-radius: 6px; margin-top: 20px; line-height: 1.9; }
+  .error { background: #f8d7da; color: #842029; padding: 10px; border-radius: 6px; margin-top: 15px; }
+  .d-none { display: none; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>🎓 نظام إدارة النتائج</h1>
+
+  <label>اسم الطالب</label>
+  <input type="text" id="studentName">
+
+  <label>نسبة الحضور %</label>
+  <input type="number" id="attendance" placeholder="0 - 100">
+
+  <div class="row">
+    <div><label>المادة 1</label><input type="number" id="grade1"></div>
+    <div><label>المادة 2</label><input type="number" id="grade2"></div>
+    <div><label>المادة 3</label><input type="number" id="grade3"></div>
+  </div>
+
+  <div class="btns">
+    <button id="addBtn" class="add">إضافة طالب</button>
+    <button id="mercyBtn" class="mercy">تفعيل لجنة الرأفة</button>
+  </div>
+
+  <div id="errorBox" class="error d-none"></div>
+
+  <h2>قائمة الطلاب :</h2>
+  <div id="studentsListDiv"></div>
+
+  <div class="report">
+    <h3>التقرير النهائي للجنة الرأفة:</h3>
+    <div id="reportDiv">لم يتم تفعيل لجنة الرأفة بعد.</div>
+  </div>
+</div>
+
+<script>
+class Student {
+  constructor(name, g1, g2, g3, att) {
+    this.name = name.trim();
+    this.grades = [Number(g1), Number(g2), Number(g3)];
+    this.attendance = Number(att);
+  }
+  getAverage() { return (this.grades[0] + this.grades[1] + this.grades[2]) / 3; }
+  getStatus() {
+    const avg = this.getAverage();
+    if (avg >= 90 && this.attendance >= 90) return "امتياز 🌟";
+    if (avg >= 50 && this.attendance >= 75) return "ناجح ✅";
+    return "راسب ❌";
+  }
+  applyMercy() {
+    const avg = this.getAverage();
+    if (avg < 60) {
+      this.grades = this.grades.map(g => Math.min(100, g + 5));
+      return true;
+    }
+    return false;
+  }
+}
+
+let studentsList = [ new Student("عمر رخا", 50, 52, 51, 80) ];
+
+const nameInput = document.getElementById("studentName");
+const grade1Input = document.getElementById("grade1");
+const grade2Input = document.getElementById("grade2");
+const grade3Input = document.getElementById("grade3");
+const attendanceInput = document.getElementById("attendance");
+const addBtn = document.getElementById("addBtn");
+const mercyBtn = document.getElementById("mercyBtn");
+const errorBox = document.getElementById("errorBox");
+const studentsListDiv = document.getElementById("studentsListDiv");
+const reportDiv = document.getElementById("reportDiv");
+
+function showError(m){ errorBox.textContent = m; errorBox.classList.remove("d-none"); }
+function hideError(){ errorBox.textContent = ""; errorBox.classList.add("d-none"); }
+function deleteStudent(index){ studentsList.splice(index, 1); renderStudents(); }
+
+function renderStudents(){
+  if(studentsList.length === 0){
+    studentsListDiv.innerHTML = `<p>لم يتم إضافة أي طالب بعد...</p>`;
+    return;
+  }
+  studentsListDiv.innerHTML = studentsList.map((s, index) => `
+    <div class="student-item">
+      <span><strong>${s.name}</strong> - درجات: ${s.grades.join(" - ")} - حضور: ${s.attendance}% - المتوسط: ${s.getAverage().toFixed(2)} - ${s.getStatus()}</span>
+      <button class="del" onclick="deleteStudent(${index})">حذف</button>
+    </div>
+  `).join("");
+}
+renderStudents();
+
+addBtn.onclick = function(){
+  hideError();
+  if(!nameInput.value || !attendanceInput.value || !grade1Input.value || !grade2Input.value || !grade3Input.value){
+    showError("من فضلك املأ كل البيانات");
+    return;
+  }
+  studentsList.push(new Student(nameInput.value, grade1Input.value, grade2Input.value, grade3Input.value, attendanceInput.value));
+  renderStudents();
+  nameInput.value=""; attendanceInput.value=""; grade1Input.value=""; grade2Input.value=""; grade3Input.value="";
+};
+
+mercyBtn.onclick = function(){
+  hideError();
+  let before = 0;
+  studentsList.forEach(s => before += s.getAverage());
+  before = studentsList.length ? before / studentsList.length : 0;
+  let names = [];
+  studentsList.forEach(s => { if(s.applyMercy()) names.push(s.name); });
+  let after = 0;
+  studentsList.forEach(s => after += s.getAverage());
+  after = studentsList.length ? after / studentsList.length : 0;
+  renderStudents();
+  reportDiv.innerHTML = `
+    عدد الطلاب المستحقين للرأفة: ${names.length}<br>
+    أسماء المستفيدين: ${names.join(" ، ") || "لا يوجد"}<br>
+    المتوسط العام بعد الرأفة: من ${before.toFixed(2)} إلى ${after.toFixed(2)}
+  `;
+};
+</script>
+</body>
+</html>
